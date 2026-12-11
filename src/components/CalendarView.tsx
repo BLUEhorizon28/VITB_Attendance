@@ -224,41 +224,45 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
       )}
 
       {/* Live Calendar Summary + Quick Subject Name Editor */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
-            <div>
-              <span className="text-slate-500 dark:text-slate-400">Started:</span>{' '}
-              <span className="font-semibold">{settings.attendanceStartDate}</span>
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 sm:gap-4 w-full sm:w-auto text-xs sm:text-sm">
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 sm:bg-transparent sm:dark:bg-transparent px-2.5 py-1.5 sm:p-0">
+              <div className="text-[10px] sm:inline text-slate-500 dark:text-slate-400">Started </div>
+              <div className="font-semibold sm:inline truncate">{settings.attendanceStartDate}</div>
             </div>
-            <div>
-              <span className="text-slate-500 dark:text-slate-400">Days Attended:</span>{' '}
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                {calendarSummary.daysWithAttendance}
-              </span>
-              <span className="text-slate-400"> / {calendarSummary.totalInstructionalDays}</span>
-            </div>
-            <div>
-              <span className="text-slate-500 dark:text-slate-400">Classes:</span>{' '}
-              <span className="font-semibold">
-                {calendarSummary.attended}/{calendarSummary.conducted}
-              </span>
-              {calendarSummary.percentage !== null && (
-                <span className="ml-1.5 font-bold text-indigo-600 dark:text-indigo-400">
-                  ({calendarSummary.percentage.toFixed(1)}%)
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 sm:bg-transparent sm:dark:bg-transparent px-2.5 py-1.5 sm:p-0">
+              <div className="text-[10px] sm:inline text-slate-500 dark:text-slate-400">Days </div>
+              <div className="font-semibold sm:inline">
+                <span className="text-emerald-600 dark:text-emerald-400">
+                  {calendarSummary.daysWithAttendance}
                 </span>
-              )}
+                <span className="text-slate-400">/{calendarSummary.totalInstructionalDays}</span>
+              </div>
+            </div>
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 sm:bg-transparent sm:dark:bg-transparent px-2.5 py-1.5 sm:p-0">
+              <div className="text-[10px] sm:inline text-slate-500 dark:text-slate-400">Classes </div>
+              <div className="font-semibold sm:inline">
+                {calendarSummary.attended}/{calendarSummary.conducted}
+                {calendarSummary.percentage !== null && (
+                  <span className="ml-1 font-bold text-indigo-600 dark:text-indigo-400">
+                    ({calendarSummary.percentage.toFixed(0)}%)
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowSubjectEditor((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-            {showSubjectEditor ? 'Done Editing Names' : 'Edit Subject Names'}
-          </button>
+          {subjects.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowSubjectEditor((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              {showSubjectEditor ? 'Done Editing Names' : 'Edit Subject Names'}
+            </button>
+          )}
         </div>
 
         {showSubjectEditor && (
@@ -374,7 +378,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                   <div
                     key={date}
                     onClick={() => handleSelectDateMobileFriendly(date)}
-                    className={`min-h-[58px] sm:min-h-[112px] rounded-xl border p-1 sm:p-1.5 text-left flex flex-col justify-between cursor-pointer transition ${
+                    className={`min-h-[48px] sm:min-h-[112px] rounded-xl border p-1 sm:p-1.5 text-left flex flex-col justify-between cursor-pointer transition ${
                       isSelected
                         ? 'border-indigo-500 ring-2 ring-indigo-500/30 bg-indigo-50/30 dark:bg-indigo-950/25'
                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'

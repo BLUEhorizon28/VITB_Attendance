@@ -282,8 +282,9 @@ export function App() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-bold tracking-tight truncate">
-                Attendance Tracker
+              <h1 className="text-base sm:text-lg font-bold tracking-tight whitespace-nowrap">
+                <span className="sm:hidden">Attendance</span>
+                <span className="hidden sm:inline">Attendance Tracker</span>
               </h1>
               <span className="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                 {state.calendar.semesterName}
@@ -297,7 +298,7 @@ export function App() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {overall.percentage !== null && (
               <div
                 className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${
@@ -314,11 +315,11 @@ export function App() {
             <button
               type="button"
               onClick={handleOpenTimetableImporter}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              className="inline-flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition whitespace-nowrap"
               title="Upload a timetable screenshot"
+              aria-label="Upload timetable screenshot"
             >
-              <Camera className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-              <span className="sm:hidden">SS</span>
+              <Camera className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-indigo-600 dark:text-indigo-400" />
               <span className="hidden sm:inline">Import SS</span>
             </button>
 
@@ -326,13 +327,13 @@ export function App() {
             <button
               type="button"
               onClick={toggleWhatIf}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold border transition whitespace-nowrap ${
                 isWhatIf
                   ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
                   : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
               <span>{isWhatIf ? 'Exit What-If' : 'What-If'}</span>
             </button>
 
