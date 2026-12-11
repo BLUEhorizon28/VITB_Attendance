@@ -72,4 +72,42 @@ describe('timetableParser', () => {
       room: 'AB02-104',
     });
   });
+
+  it('parses VTOP upper Course Registration table with course names and + slots', () => {
+    const words: OcrWord[] = [
+      // Row 1: CS101 - DATA MINING
+      { text: 'CS101', bbox: { x0: 100, y0: 100, x1: 150, y1: 115 } },
+      { text: '-', bbox: { x0: 152, y0: 100, x1: 158, y1: 115 } },
+      { text: 'DATA', bbox: { x0: 100, y0: 120, x1: 140, y1: 135 } },
+      { text: 'MINING', bbox: { x0: 145, y0: 120, x1: 195, y1: 135 } },
+      { text: '(Lecture', bbox: { x0: 100, y0: 140, x1: 155, y1: 155 } },
+      { text: 'A11+A12+A13', bbox: { x0: 420, y0: 110, x1: 510, y1: 125 } },
+      { text: 'AB02-019', bbox: { x0: 430, y0: 135, x1: 500, y1: 150 } },
+      // Row 2: MA101 - LATERAL THINKING
+      { text: 'MA101', bbox: { x0: 100, y0: 260, x1: 150, y1: 275 } },
+      { text: 'LATERAL', bbox: { x0: 100, y0: 280, x1: 155, y1: 295 } },
+      { text: 'THINKING', bbox: { x0: 100, y0: 300, x1: 165, y1: 315 } },
+      { text: 'E11', bbox: { x0: 440, y0: 270, x1: 470, y1: 285 } },
+      { text: 'AB02-418', bbox: { x0: 430, y0: 295, x1: 500, y1: 310 } },
+    ];
+
+    const res = parseTimetableFromOcrWords(words, '');
+    expect(res.matchedSlotsCount).toBe(4);
+    expect(res.subjects.find((s) => s.code === 'CS101')?.name).toBe('Data Mining');
+    expect(res.subjects.find((s) => s.code === 'MA101')?.name).toBe('Lateral Thinking');
+    expect(res.timetable.MON[0]).toMatchObject({
+      slotCode: 'A11',
+      subjectCode: 'CS101',
+      start: '08:30',
+      end: '10:00',
+      room: 'AB02-019',
+    });
+    expect(res.timetable.TUE[0]).toMatchObject({
+      slotCode: 'E11',
+      subjectCode: 'MA101',
+      start: '10:05',
+      end: '11:35',
+      room: 'AB02-418',
+    });
+  });
 });

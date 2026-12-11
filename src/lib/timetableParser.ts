@@ -429,9 +429,163 @@ export function parseTimetableFromText(rawText: string): ParsedTimetableResult {
   return result;
 }
 
+function toTitleCase(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase())
+    .replace(/\b(And|Of|In|For|To|With|The)\b/g, (w) => w.toLowerCase())
+    .replace(/^[a-z]/, (ch) => ch.toUpperCase());
+}
+
+/**
+ * Parses VTOP's upper "Course Registration" table where each row lists:
+ * Course Code + Title, and Slot(s) like "A11+A12+A13" + Venue like "AB02-019".
+ */
+export function parseVtopRegistrationTable(
+  words: OcrWord[]
+): { result: ParsedTimetableResult; subjectNames: Map<string, string> } {
+  const slotsByDay = createEmptyTimetable();
+  const subjectNames = new Map<string, string>();
+
+  // Find standalone course code anchors (not inside "A11-CSA3006-LTP" grid cells)
+  const anchors: Array<{ code: string; x0: number; x1: number; yCenter: number }> = [];
+  const seenCodes = new Set<string>();
+
+  for (const w of words) {
+    const up = w.text.toUpperCase().trim();
+    if (/^[A-G][12][1-4]-/.test(up)) continue; // skip grid cell tokens
+    const m = up.match(/^([A-Z]{2,5}\d{3,4}[A-Z]?)[-:]?$/);
+    if (!m) continue;
+    const code = m[1];
+    if (code.startsWith('AB') || code.startsWith('CR') || code.startsWith('LH')) continue;
+    if (seenCodes.has(code)) continue;
+    seenCodes.add(code);
+    anchors.push({
+      code,
+      x0: w.bbox.x0,
+      x1: w.bbox.x1,
+      yCenter: (w.bbox.y0 + w.bbox.y1) / 2,
+    });
+  }
+
+  anchors.sort((a, b) => a.yCenter - b.yCenter);
+
+  for (let i = 0; i < anchors.length; i++) {
+    const anchor = anchors[i];
+    const prevY = i > 0 ? (anchors[i - 1].yCenter + anchor.yCenter) / 2 : anchor.yCenter - 60;
+    const nextY =
+      i < anchors.length - 1
+        ? (anchor.yCenter + anchors[i + 1].yCenter) / 2
+        : anchor.yCenter + 160;
+    const yMin = Math.max(prevY, anchor.yCenter - 55);
+    const yMax = Math.min(nextY, anchor.yCenter + 180);
+
+    const rowWords = words
+      .filter((w) => {
+        const cy = (w.bbox.y0 + w.bbox.y1) / 2;
+        return cy >= yMin && cy <= yMax;
+      })
+      .sort((a, b) => a.bbox.y0 - b.bbox.y0 || a.bbox.x0 - b.bbox.x0);
+
+    const rowText = rowWords.map((w) => w.text).join(' ').toUpperCase();
+
+    // Extract slot codes like A11+A12+A13 or E11
+    const slotMatches = new Set<string>();
+    const tokens = rowText.split(/[\s+,/&]+/);
+    for (const tok of tokens) {
+      const cleanTok = tok.replace(/[^A-Z0-9]/g, '');
+      if (VTOP_SLOT_TIMES[cleanTok]) {
+        slotMatches.add(cleanTok);
+      }
+    }
+
+    if (slotMatches.size === 0) continue;
+
+    // Extract venue/room like AB02-019
+    const roomMatch = rowText.match(/\b(AB\d{2}-\d{2,3}[A-Z]?|CR-\d{2,3}|LH-\d{2,3})\b/);
+    const room = roomMatch ? roomMatch[1] : '';
+
+    // Extract human-readable course name from words near the course code X column
+    const nameWords: string[] = [];
+    for (const w of rowWords) {
+      if (w.bbox.x0 < anchor.x0 - 45 || w.bbox.x0 > anchor.x1 + 140) continue;
+      const t = w.text.trim();
+      const up = t.toUpperCase();
+      if (up.startsWith(anchor.code) || up === '-') continue;
+      if (
+        up.startsWith('(LECTURE') ||
+        up.startsWith('LECTURE') ||
+        up === 'PROGRAMME' ||
+        up === 'UNIVERSITY' ||
+        up === 'REGULAR' ||
+        /^\d+(\.\d+)?$/.test(up)
+      ) {
+        break;
+      }
+      if (/^[A-Za-z&/().,'-]+$/.test(t)) {
+        nameWords.push(t);
+      }
+    }
+    const rawName = nameWords.join(' ').replace(/[()]+$/g, '').trim();
+    if (rawName.length >= 3) {
+      subjectNames.set(anchor.code, toTitleCase(rawName));
+    }
+
+    for (const slotCode of slotMatches) {
+      const timing = VTOP_SLOT_TIMES[slotCode];
+      if (!timing?.day) continue;
+      slotsByDay[timing.day].push({
+        id: `${timing.day}-${slotCode}-${anchor.code}`,
+        slotCode,
+        subjectCode: anchor.code,
+        type: 'LTP',
+        start: timing.start,
+        end: timing.end,
+        room,
+      });
+    }
+  }
+
+  const result = buildResult(slotsByDay, []);
+  for (const sub of result.subjects) {
+    const niceName = subjectNames.get(sub.code);
+    if (niceName) sub.name = niceName;
+  }
+  return { result, subjectNames };
+}
+
+export function mergeParsedResults(
+  primary: ParsedTimetableResult,
+  secondary: ParsedTimetableResult,
+  subjectNames?: Map<string, string>
+): ParsedTimetableResult {
+  const slotsByDay = createEmptyTimetable();
+  for (const day of WEEKDAY_ORDER) {
+    slotsByDay[day].push(...primary.timetable[day], ...secondary.timetable[day]);
+  }
+  const merged = buildResult(slotsByDay, [
+    ...primary.warnings,
+    ...secondary.warnings,
+  ]);
+  const existingNames = new Map<string, string>();
+  for (const s of [...primary.subjects, ...secondary.subjects]) {
+    if (s.name && s.name !== s.code) existingNames.set(s.code, s.name);
+  }
+  if (subjectNames) {
+    for (const [code, name] of subjectNames.entries()) {
+      if (name && name !== code) existingNames.set(code, name);
+    }
+  }
+  for (const sub of merged.subjects) {
+    const niceName = existingNames.get(sub.code);
+    if (niceName) sub.name = niceName;
+  }
+  return merged;
+}
+
 /**
  * Parses timetable using OCR word bounding boxes (spatial row/column grid)
- * with fallback to VTOP slot-code timing and raw text parsing.
+ * with fallback to VTOP registration table, VTOP slot-code timing, and raw text.
  */
 export function parseTimetableFromOcrWords(
   words: OcrWord[],
@@ -487,8 +641,10 @@ export function parseTimetableFromOcrWords(
   }
 
   const gridResult = buildResult(slotsByDay, warnings);
-  if (gridResult.matchedSlotsCount > 0) {
-    return gridResult;
+  const { result: tableResult, subjectNames } = parseVtopRegistrationTable(words);
+
+  if (gridResult.matchedSlotsCount > 0 || tableResult.matchedSlotsCount > 0) {
+    return mergeParsedResults(gridResult, tableResult, subjectNames);
   }
 
   // Fallback to raw text parsing
