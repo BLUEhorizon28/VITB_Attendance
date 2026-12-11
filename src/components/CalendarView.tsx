@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Ban,
   Calendar as CalendarIcon,
@@ -90,6 +90,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
   const [selectedDate, setSelectedDate] = useState<string>(today);
   const [cursorMonth, setCursorMonth] = useState<string>(today.slice(0, 7)); // YYYY-MM
   const [showSubjectEditor, setShowSubjectEditor] = useState(false);
+  const selectedDayRef = useRef<HTMLDivElement>(null);
+
+  const handleSelectDateMobileFriendly = (date: string) => {
+    setSelectedDate(date);
+    if (window.innerWidth < 1024) {
+      window.requestAnimationFrame(() => {
+        selectedDayRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    }
+  };
 
   const subjectMap = useMemo(
     () => new Map(subjects.map((s) => [s.code, s])),
@@ -363,8 +373,8 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                 return (
                   <div
                     key={date}
-                    onClick={() => setSelectedDate(date)}
-                    className={`min-h-[90px] sm:min-h-[112px] rounded-xl border p-1.5 text-left flex flex-col justify-between cursor-pointer transition ${
+                    onClick={() => handleSelectDateMobileFriendly(date)}
+                    className={`min-h-[58px] sm:min-h-[112px] rounded-xl border p-1 sm:p-1.5 text-left flex flex-col justify-between cursor-pointer transition ${
                       isSelected
                         ? 'border-indigo-500 ring-2 ring-indigo-500/30 bg-indigo-50/30 dark:bg-indigo-950/25'
                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
@@ -401,35 +411,55 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
                     </div>
 
                     {info.slots.length > 0 ? (
-                      <div className="space-y-1">
-                        {info.slots.map((slot) => {
-                          const st = records[recordKey(date, slot.id)];
-                          const subName =
-                            subjectMap.get(slot.subjectCode)?.name ?? slot.subjectCode;
-                          return (
-                            <button
-                              key={slot.id}
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedDate(date);
-                                onSetSlotStatus(date, slot.id, cycleStatus(st));
-                              }}
-                              title={`${subName} (${slot.start}) — Click to cycle status`}
-                              className={`w-full flex items-center justify-between gap-1 px-1 py-0.5 rounded text-[10px] font-medium border transition ${
-                                st
-                                  ? STATUS_CONFIG[st].pill
-                                  : 'border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                              }`}
-                            >
-                              <span className="truncate">{subName}</span>
-                              <span className="shrink-0 font-bold">
-                                {st ? STATUS_CONFIG[st].short : '·'}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                      <>
+                        {/* Mobile compact status dots */}
+                        <div className="flex sm:hidden flex-wrap gap-1 mt-1">
+                          {info.slots.map((slot) => {
+                            const st = records[recordKey(date, slot.id)];
+                            return (
+                              <span
+                                key={slot.id}
+                                className={`w-2 h-2 rounded-full ${
+                                  st
+                                    ? STATUS_CONFIG[st].dot
+                                    : 'bg-slate-300 dark:bg-slate-600'
+                                }`}
+                              />
+                            );
+                          })}
+                        </div>
+
+                        {/* Desktop/Tablet clickable class pills */}
+                        <div className="hidden sm:block space-y-1">
+                          {info.slots.map((slot) => {
+                            const st = records[recordKey(date, slot.id)];
+                            const subName =
+                              subjectMap.get(slot.subjectCode)?.name ?? slot.subjectCode;
+                            return (
+                              <button
+                                key={slot.id}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedDate(date);
+                                  onSetSlotStatus(date, slot.id, cycleStatus(st));
+                                }}
+                                title={`${subName} (${slot.start}) — Click to cycle status`}
+                                className={`w-full flex items-center justify-between gap-1 px-1 py-0.5 rounded text-[10px] font-medium border transition ${
+                                  st
+                                    ? STATUS_CONFIG[st].pill
+                                    : 'border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }`}
+                              >
+                                <span className="truncate">{subName}</span>
+                                <span className="shrink-0 font-bold">
+                                  {st ? STATUS_CONFIG[st].short : '·'}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </>
                     ) : (
                       <span className="text-[10px] text-slate-400 truncate w-full">
                         {info.category === 'holiday' || info.category === 'exam'
@@ -525,7 +555,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({
         </div>
 
         {/* Selected Day Panel (Detailed controls + whole-day shortcuts) */}
-        <div className="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+        <div
+          ref={selectedDayRef}
+          className="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm flex flex-col justify-between"
+        >
           <div>
             <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
               <div>

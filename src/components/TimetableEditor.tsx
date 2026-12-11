@@ -231,7 +231,7 @@ export const TimetableEditor: React.FC<TimetableEditorProps> = ({
             value={newSubCode}
             onChange={(e) => setNewSubCode(e.target.value.toUpperCase())}
             placeholder="Course code (e.g. CSE1001)"
-            className="w-44 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-mono"
+            className="w-full sm:w-44 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-mono"
             required
           />
           <input
@@ -239,7 +239,7 @@ export const TimetableEditor: React.FC<TimetableEditorProps> = ({
             value={newSubName}
             onChange={(e) => setNewSubName(e.target.value)}
             placeholder="Course name (optional)"
-            className="flex-1 min-w-[180px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
+            className="w-full sm:flex-1 sm:min-w-[180px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs"
           />
           <input
             type="color"
@@ -358,7 +358,7 @@ export const TimetableEditor: React.FC<TimetableEditorProps> = ({
         {subjects.length > 0 && (
           <form
             onSubmit={handleAddSlot}
-            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 flex flex-wrap gap-2 items-end"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 grid grid-cols-2 sm:flex sm:flex-wrap gap-2 items-end"
           >
             <div>
               <label className="block text-[10px] font-semibold uppercase text-slate-500 mb-1">
