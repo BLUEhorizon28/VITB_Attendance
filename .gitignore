@@ -1,0 +1,8 @@
+node_modules
+dist
+.vite
+tsconfig.tsbuildinfo
+*.local
+.vercel
+.DS_Store
+Screenshot*.png
